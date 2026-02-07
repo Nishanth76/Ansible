@@ -1,0 +1,52 @@
+---
+  - hosts: all
+    become: true
+
+    tasks:
+      - name: Ensure yum-utils are installed
+        yum:
+          name: yum-utils
+          state: present
+      - name: Add Docker repository
+        yum_repository:
+          name: docker-ce
+          description: Docker CE Stable - $basearch
+          baseurl: https://download.docker.com/linux/centos/7/$basearch/stable
+          gpgcheck: yes
+          gpgkey: https://download.docker.com/linux/centos/gpg
+          enabled: yes
+
+        #name: Add repository
+        #ansible.builtin.yum_repository:
+         # name: epel
+         # description: EPEL YUM repo
+          #baseurl: https://download.fedoraproject.org/pub/epel/$releasever/$basearch/
+          
+      - name: Verifying if openssl and openssh has latest
+        ansible.builtin.yum:
+          name: openssh
+          state: latest
+        ansible.builtin.yum:
+          name: openssl
+          state: latest
+        register: result   
+      - name: print a variable
+        ansible.builtin.debug:
+          msg: "{{ result }}"
+          
+      - name: check if Docker is installed and ifnot install
+        ansible.builtin.command: docker --version
+        register: output
+        ignore_errors: yes
+      - name: Install docker
+        ansible.builtin.yum:
+          name: docker-ce
+          state: present
+        when:
+          output.failed
+      - name: verifying Docker is up and if not bringin up
+        service:
+          name: docker
+          state: started
+          enabled: yes   
+
